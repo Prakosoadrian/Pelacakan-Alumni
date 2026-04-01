@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistem Pelacak Alumni</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #f5f5f3; color: #1a1a1a; min-height: 100vh; }
+
+    .container { max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+    .header { padding-bottom: 1.25rem; border-bottom: 1px solid #e0dfd8; margin-bottom: 1.5rem; }
+    .header h1 { font-size: 22px; font-weight: 600; }
+    .header p { font-size: 13px; color: #888; margin-top: 4px; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 1.5rem; }
+    .stat-card { background: #efefec; border-radius: 8px; padding: 1rem; }
+    .stat-label { font-size: 12px; color: #888; margin-bottom: 6px; }
+    .stat-val { font-size: 24px; font-weight: 600; }
+    .stat-sub { font-size: 11px; color: #aaa; margin-top: 3px; }
+    .progress-bar { height: 4px; background: #ddd; border-radius: 2px; overflow: hidden; margin-top: 6px; }
+    .progress-fill { height: 100%; border-radius: 2px; background: #378ADD; transition: width 0.4s ease; }
+
+    .tabs { display: flex; gap: 2px; border-bottom: 1px solid #e0dfd8; margin-bottom: 1.5rem; }
+    .tab { padding: 8px 18px; font-size: 13px; cursor: pointer; border: none; background: none; color: #888; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+    .tab.active { color: #1a1a1a; border-bottom-color: #1a1a1a; font-weight: 600; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .toolbar { display: flex; gap: 10px; margin-bottom: 1rem; flex-wrap: wrap; }
+    .toolbar input, .toolbar select { flex: 1; min-width: 140px; font-size: 13px; padding: 8px 10px; border: 1px solid #ddd; border-radius: 8px; background: #fff; color: #1a1a1a; outline: none; }
+    .toolbar input:focus, .toolbar select:focus { border-color: #888; }
+
+    .btn { padding: 8px 14px; font-size: 13px; border: 1px solid #ddd; border-radius: 8px; cursor: pointer; background: #fff; color: #1a1a1a; white-space: nowrap; }
+    .btn-primary { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+    .btn:hover { background: #f0f0ee; }
+    .btn-primary:hover { opacity: 0.85; background: #1a1a1a; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; border-radius: 10px; overflow: hidden; border: 1px solid #e8e8e4; }
+    th { text-align: left; padding: 10px 12px; font-size: 11px; font-weight: 600; color: #888; background: #fafaf8; border-bottom: 1px solid #e8e8e4; text-transform: uppercase; letter-spacing: 0.05em; }
+    td { padding: 11px 12px; border-bottom: 1px solid #f0f0ee; vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #fafaf8; }
+
+    .badge { display: inline-block; font-size: 11px; padding: 2px 9px; border-radius: 100px; font-weight: 600; }
+    .badge-green { background: #EAF3DE; color: #3B6D11; }
+    .badge-amber { background: #FAEEDA; color: #854F0B; }
+    .badge-blue { background: #E6F1FB; color: #185FA5; }
+    .badge-gray { background: #F1EFE8; color: #5F5E5A; }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group label { font-size: 12px; font-weight: 600; color: #666; }
+    .form-group input, .form-group select { padding: 9px 10px; font-size: 13px; border: 1px solid #ddd; border-radius: 8px; background: #fff; color: #1a1a1a; outline: none; }
+    .form-group input:focus, .form-group select:focus { border-color: #888; }
+
+    .form-section { background: #fff; border: 1px solid #e8e8e4; border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; }
+    .form-section h3 { font-size: 14px; font-weight: 600; margin-bottom: 1rem; }
+    .form-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 1.25rem; }
+
+    .alert { padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 1rem; display: none; }
+    .alert-success { background: #EAF3DE; color: #3B6D11; border: 1px solid #C0DD97; }
+    .alert-error { background: #FCEBEB; color: #A32D2D; border: 1px solid #F7C1C1; }
+
+    .chart-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 1.5rem; }
+    .chart-card { background: #fff; border: 1px solid #e8e8e4; border-radius: 12px; padding: 1.25rem; }
+    .chart-card h3 { font-size: 13px; font-weight: 600; color: #888; margin-bottom: 1rem; }
+    .bar-item { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .bar-label { font-size: 12px; color: #666; width: 90px; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bar-track { flex: 1; height: 8px; background: #f0f0ee; border-radius: 4px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 4px; }
+    .bar-count { font-size: 11px; color: #aaa; width: 20px; text-align: right; }
+
+    .empty-state { text-align: center; padding: 3rem 1rem; color: #aaa; font-size: 14px; }
+
+    @media (max-width: 600px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .form-grid { grid-template-columns: 1fr; }
+      .chart-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <h1>Sistem Pelacak Alumni</h1>
+    <p>Monitor &amp; kelola data alumni — terhubung ke <code>localhost:3000/api</code></p>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-label">Total alumni</div><div class="stat-val" id="s-total">—</div><div class="stat-sub">Terdaftar</div></div>
+    <div class="stat-card"><div class="stat-label">Sudah dilacak</div><div class="stat-val" id="s-tracked">—</div><div class="stat-sub" id="s-tracked-pct">dari total</div></div>
+    <div class="stat-card"><div class="stat-label">Rata-rata confidence</div><div class="stat-val" id="s-conf">—</div><div class="progress-bar"><div class="progress-fill" id="s-conf-bar" style="width:0%"></div></div></div>
+    <div class="stat-card"><div class="stat-label">Program studi</div><div class="stat-val" id="s-prodi">—</div><div class="stat-sub">Prodi berbeda</div></div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('list')">Daftar Alumni</button>
+    <button class="tab" onclick="switchTab('add')">Tambah Alumni</button>
+    <button class="tab" onclick="switchTab('analytics')">Analitik</button>
+  </div>
+
+  <!-- PANEL: LIST -->
+  <div id="panel-list" class="panel active">
+    <div class="toolbar">
+      <input type="text" id="search" placeholder="Cari nama alumni..." oninput="renderTable()">
+      <select id="filter-prodi" onchange="renderTable()"><option value="">Semua prodi</option></select>
+      <select id="filter-status" onchange="renderTable()">
+        <option value="">Semua status</option>
+        <option value="Belum Dilacak">Belum Dilacak</option>
+        <option value="Bekerja">Bekerja</option>
+        <option value="Wirausaha">Wirausaha</option>
+        <option value="Melanjutkan Studi">Melanjutkan Studi</option>
+        <option value="Tidak Diketahui">Tidak Diketahui</option>
+      </select>
+      <button class="btn" onclick="loadData()">Muat Ulang</button>
+    </div>
+    <div id="alert-list" class="alert"></div>
+    <table>
+      <thead><tr>
+        <th>Nama Lengkap</th>
+        <th>Prodi</th>
+        <th>Thn Lulus</th>
+        <th>Kota</th>
+        <th>Bidang</th>
+        <th>Status</th>
+        <th>Confidence</th>
+        <th>Aksi</th>
+      </tr></thead>
+      <tbody id="data"></tbody>
+    </table>
+  </div>
+
+  <!-- PANEL: ADD / EDIT -->
+  <div id="panel-add" class="panel">
+    <div id="alert-add" class="alert"></div>
+    <div class="form-section">
+      <h3>Data Dasar Alumni</h3>
+      <div class="form-grid">
+        <div class="form-group" style="grid-column:1/-1">
+          <label>Nama Lengkap *</label>
+          <input id="f-nama" placeholder="contoh: Budi Santoso">
+        </div>
+        <div class="form-group">
+          <label>Program Studi *</label>
+          <input id="f-prodi" placeholder="contoh: Teknik Informatika">
+        </div>
+        <div class="form-group">
+          <label>Tahun Lulus *</label>
+          <input id="f-tahun" placeholder="contoh: 2022" maxlength="4">
+        </div>
+        <div class="form-group">
+          <label>Kota Domisili</label>
+          <input id="f-kota" placeholder="contoh: Surabaya">
+        </div>
+        <div class="form-group">
+          <label>Bidang Kerja</label>
+          <input id="f-bidang" placeholder="contoh: Teknologi Informasi">
+        </div>
+      </div>
+    </div>
+    <div class="form-section">
+      <h3>Data Tracking</h3>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Status</label>
+          <select id="f-status">
+            <option value="Belum Dilacak">Belum Dilacak</option>
+            <option value="Bekerja">Bekerja</option>
+            <option value="Wirausaha">Wirausaha</option>
+            <option value="Melanjutkan Studi">Melanjutkan Studi</option>
+            <option value="Tidak Diketahui">Tidak Diketahui</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Confidence (0–100)</label>
+          <input id="f-conf" type="number" min="0" max="100" placeholder="0" value="0">
+        </div>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn" onclick="resetForm()">Reset</button>
+      <button class="btn btn-primary" onclick="tambah()">Simpan Alumni</button>
+    </div>
+  </div>
+
+  <!-- PANEL: ANALYTICS -->
+  <div id="panel-analytics" class="panel">
+    <div class="chart-row">
+      <div class="chart-card"><h3>Distribusi Status</h3><div id="chart-status"></div></div>
+      <div class="chart-card"><h3>Alumni per Prodi</h3><div id="chart-prodi"></div></div>
+    </div>
+    <div class="chart-row">
+      <div class="chart-card"><h3>Alumni per Kota (Top 6)</h3><div id="chart-kota"></div></div>
+      <div class="chart-card"><h3>Tahun Lulus</h3><div id="chart-tahun"></div></div>
+    </div>
+  </div>
+
+</div><!-- /.container -->
+
+<script>
+  const API = "http://localhost:3000/api";
+  let allData = [];
+  let editId = null;
+
+  const statusColor = {
+    "Belum Dilacak": "badge-gray",
+    "Bekerja": "badge-green",
+    "Wirausaha": "badge-blue",
+    "Melanjutkan Studi": "badge-amber",
+    "Tidak Diketahui": "badge-gray"
+  };
+
+  const barColors = ["#378ADD","#1D9E75","#D85A30","#BA7517","#D4537E","#534AB7"];
+
+  function showAlert(id, msg, type) {
+    const el = document.getElementById(id);
+    el.className = "alert alert-" + type;
+    el.textContent = msg;
+    el.style.display = "block";
+    setTimeout(() => el.style.display = "none", 3500);
+  }
+
+  async function loadData() {
+    try {
+      const res = await fetch(API + "/alumni");
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      allData = await res.json();
+    } catch (e) {
+      console.warn("API tidak tersedia, menggunakan data demo.");
+      allData = getDemoData();
+      showAlert("alert-list", "Tidak dapat terhubung ke API — menampilkan data demo.", "error");
+    }
+    updateStats();
+    populateFilters();
+    renderTable();
+    renderCharts();
+  }
+
+  function getDemoData() {
+    return [
+      {id:1,nama_lengkap:"Andi Pratama",prodi:"Teknik Informatika",tahun_lulus:"2021",kota:"Surabaya",bidang:"Software Engineering",status:"Bekerja",confidence:90},
+      {id:2,nama_lengkap:"Sari Dewi",prodi:"Sistem Informasi",tahun_lulus:"2022",kota:"Malang",bidang:"Data Analyst",status:"Bekerja",confidence:75},
+      {id:3,nama_lengkap:"Budi Kurniawan",prodi:"Teknik Informatika",tahun_lulus:"2020",kota:"Jakarta",bidang:"Startup Founder",status:"Wirausaha",confidence:80},
+      {id:4,nama_lengkap:"Rina Marlina",prodi:"Manajemen Informatika",tahun_lulus:"2023",kota:"Sidoarjo",bidang:"",status:"Belum Dilacak",confidence:0},
+      {id:5,nama_lengkap:"Doni Setiawan",prodi:"Sistem Informasi",tahun_lulus:"2021",kota:"Surabaya",bidang:"UI/UX Design",status:"Bekerja",confidence:85},
+      {id:6,nama_lengkap:"Mega Sari",prodi:"Teknik Informatika",tahun_lulus:"2022",kota:"Yogyakarta",bidang:"Machine Learning",status:"Melanjutkan Studi",confidence:70},
+    ];
+  }
+
+  function updateStats() {
+    const total = allData.length;
+    const tracked = allData.filter(d => d.status && d.status !== "Belum Dilacak").length;
+    const pct = total ? Math.round(tracked / total * 100) : 0;
+    const avgConf = total ? Math.round(allData.reduce((s, d) => s + (d.confidence || 0), 0) / total) : 0;
+    const prodis = new Set(allData.map(d => d.prodi).filter(Boolean)).size;
+    document.getElementById("s-total").textContent = total;
+    document.getElementById("s-tracked").textContent = tracked;
+    document.getElementById("s-tracked-pct").textContent = pct + "% terlacak";
+    document.getElementById("s-conf").textContent = avgConf + "%";
+    document.getElementById("s-conf-bar").style.width = avgConf + "%";
+    document.getElementById("s-prodi").textContent = prodis;
+  }
+
+  function populateFilters() {
+    const sel = document.getElementById("filter-prodi");
+    const prodis = [...new Set(allData.map(d => d.prodi).filter(Boolean))].sort();
+    sel.innerHTML = '<option value="">Semua prodi</option>' +
+      prodis.map(p => `<option value="${p}">${p}</option>`).join("");
+  }
+
+  function renderTable() {
+    const kw = document.getElementById("search").value.toLowerCase();
+    const fp = document.getElementById("filter-prodi").value;
+    const fs = document.getElementById("filter-status").value;
+    const filtered = allData.filter(d =>
+      (!kw || (d.nama_lengkap || "").toLowerCase().includes(kw)) &&
+      (!fp || d.prodi === fp) &&
+      (!fs || d.status === fs)
+    );
+    if (!filtered.length) {
+      document.getElementById("data").innerHTML =
+        `<tr><td colspan="8"><div class="empty-state">Tidak ada data yang sesuai filter.</div></td></tr>`;
+      return;
+    }
+    document.getElementById("data").innerHTML = filtered.map(d => `
+      <tr>
+        <td><strong>${d.nama_lengkap || "—"}</strong></td>
+        <td style="color:#888">${d.prodi || "—"}</td>
+        <td>${d.tahun_lulus || "—"}</td>
+        <td>${d.kota || "—"}</td>
+        <td style="color:#888">${d.bidang || "—"}</td>
+        <td><span class="badge ${statusColor[d.status] || "badge-gray"}">${d.status || "—"}</span></td>
+        <td>
+          <div style="display:flex;align-items:center;gap:6px">
+            <span style="font-size:12px;color:#888;width:32px">${d.confidence || 0}%</span>
+            <div style="width:50px;height:4px;background:#eee;border-radius:2px;overflow:hidden">
+              <div style="width:${d.confidence || 0}%;height:100%;background:#378ADD;border-radius:2px"></div>
+            </div>
+          </div>
+        </td>
+        <td><button class="btn" style="font-size:11px;padding:4px 10px" onclick='editRow(${JSON.stringify(d)})'>Edit</button></td>
+      </tr>
+    `).join("");
+  }
+
+  function editRow(d) {
+    switchTab("add");
+    editId = d.id;
+    document.getElementById("f-nama").value   = d.nama_lengkap || "";
+    document.getElementById("f-prodi").value  = d.prodi || "";
+    document.getElementById("f-tahun").value  = d.tahun_lulus || "";
+    document.getElementById("f-kota").value   = d.kota || "";
+    document.getElementById("f-bidang").value = d.bidang || "";
+    document.getElementById("f-status").value = d.status || "Belum Dilacak";
+    document.getElementById("f-conf").value   = d.confidence || 0;
+    showAlert("alert-add", "Mode edit: ID " + d.id + ". Ubah data lalu klik Simpan.", "success");
+  }
+
+  async function tambah() {
+    const nama       = document.getElementById("f-nama").value.trim();
+    const prodi      = document.getElementById("f-prodi").value.trim();
+    const tahun      = document.getElementById("f-tahun").value.trim();
+    const kota       = document.getElementById("f-kota").value.trim();
+    const bidang     = document.getElementById("f-bidang").value.trim();
+    const status     = document.getElementById("f-status").value;
+    const confidence = parseInt(document.getElementById("f-conf").value) || 0;
+
+    if (!nama || !prodi || !tahun) {
+      showAlert("alert-add", "Nama lengkap, prodi, dan tahun lulus wajib diisi!", "error");
+      return;
+    }
+    if (!/^\d{4}$/.test(tahun)) {
+      showAlert("alert-add", "Tahun lulus harus 4 digit angka.", "error");
+      return;
+    }
+
+    const payload = { nama_lengkap: nama, prodi, tahun_lulus: tahun, kota, bidang, status, confidence };
+
+    try {
+      const method = editId ? "PUT" : "POST";
+      const url    = editId ? `${API}/alumni/${editId}` : `${API}/alumni`;
+      const res    = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      showAlert("alert-add", editId ? "Data berhasil diperbarui!" : "Alumni berhasil ditambahkan!", "success");
+      resetForm();
+      loadData();
+    } catch (e) {
+      showAlert("alert-add", "Gagal menyimpan. Pastikan server berjalan di localhost:3000", "error");
+    }
+  }
+
+  function resetForm() {
+    ["f-nama","f-prodi","f-tahun","f-kota","f-bidang"].forEach(id => document.getElementById(id).value = "");
+    document.getElementById("f-status").value = "Belum Dilacak";
+    document.getElementById("f-conf").value   = 0;
+    editId = null;
+  }
+
+  function renderBarChart(containerId, data, colorOffset) {
+    const max = Math.max(...data.map(d => d.count), 1);
+    document.getElementById(containerId).innerHTML = data.length
+      ? data.map((d, i) => `
+          <div class="bar-item">
+            <div class="bar-label" title="${d.label}">${d.label}</div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width:${Math.round(d.count/max*100)}%;background:${barColors[(i+colorOffset)%barColors.length]}"></div>
+            </div>
+            <div class="bar-count">${d.count}</div>
+          </div>
+        `).join("")
+      : '<div style="font-size:13px;color:#aaa;padding:1rem 0">Belum ada data.</div>';
+  }
+
+  function renderCharts() {
+    const statusCount = {}, prodiCount = {}, kotaCount = {}, tahunCount = {};
+    allData.forEach(d => {
+      const s = d.status || "—";
+      statusCount[s] = (statusCount[s] || 0) + 1;
+      if (d.prodi)       prodiCount[d.prodi]       = (prodiCount[d.prodi]       || 0) + 1;
+      if (d.kota)        kotaCount[d.kota]          = (kotaCount[d.kota]         || 0) + 1;
+      if (d.tahun_lulus) tahunCount[d.tahun_lulus]  = (tahunCount[d.tahun_lulus] || 0) + 1;
+    });
+    const toArr = (obj, limit) =>
+      Object.entries(obj).sort((a,b) => b[1]-a[1]).slice(0, limit || 99).map(([label,count]) => ({label,count}));
+
+    renderBarChart("chart-status", toArr(statusCount),      0);
+    renderBarChart("chart-prodi",  toArr(prodiCount),       2);
+    renderBarChart("chart-kota",   toArr(kotaCount, 6),     4);
+    renderBarChart("chart-tahun",  toArr(tahunCount).sort((a,b) => a.label.localeCompare(b.label)), 1);
+  }
+
+  function switchTab(name) {
+    const names = ["list","add","analytics"];
+    document.querySelectorAll(".tab").forEach((t, i) => t.classList.toggle("active", names[i] === name));
+    document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+    document.getElementById("panel-" + name).classList.add("active");
+  }
+
+  loadData();
+</script>
+</body>
+</html>
